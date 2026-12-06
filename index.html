@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>금화 대탐험 보드게임</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#1b2a49;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif;color:#222;overflow:hidden;user-select:none}
+button{font-family:inherit;cursor:pointer}
+#app{display:flex;gap:10px;padding:6px;height:100%;align-items:flex-start;justify-content:center}
+@media (max-aspect-ratio:9/10){#app{flex-direction:column;align-items:center}}
+#board{position:relative;width:var(--b);height:var(--b);display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr);gap:2px;flex:none;--c:calc(var(--b)/10)}
+.t{position:relative;border-radius:calc(var(--c)*.12);display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid rgba(0,0,0,.25);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15);overflow:hidden}
+.t .ic{font-size:calc(var(--c)*.36);line-height:1}
+.t .lb{font-size:calc(var(--c)*.17);font-weight:700;line-height:1.1;margin-top:2px;text-align:center}
+.t .no{position:absolute;top:1px;left:3px;font-size:calc(var(--c)*.13);opacity:.5}
+.t .tk{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;font-size:calc(var(--c)*.27);line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
+.t.here{outline:4px solid #ff3b6b;z-index:2}
+.ty-S{background:#ffd54f}.ty-1{background:#c8f0c8}.ty-2{background:#a9d4ff}.ty-3{background:#d6b8ff}
+.ty-R{background:#ffb3d9}.ty-C{background:#ffcf8a}.ty-W{background:#8fe3e0}.ty-I{background:#f6e7b4}
+.ty-\${background:#fff59d}.ty-X{background:#ffb4a8}
+#center{grid-area:2/2/10/10;background:linear-gradient(160deg,#2e4a82,#223764);border-radius:16px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--c)*.12);padding:10px;text-align:center}
+#center .ttl{font-size:calc(var(--c)*.38);font-weight:800;color:#ffd54f}
+#center .rd{font-size:calc(var(--c)*.2);opacity:.85}
+#who{font-size:calc(var(--c)*.4);font-weight:800}
+#msg{font-size:calc(var(--c)*.24);min-height:calc(var(--c)*.7);display:flex;align-items:center;justify-content:center;max-width:90%}
+#die{width:calc(var(--c)*1.3);height:calc(var(--c)*1.3);background:#fff;border-radius:calc(var(--c)*.2);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:calc(var(--c)*.14);box-shadow:0 4px 0 #bbb}
+#die i{border-radius:50%;margin:18%}
+#die i.on{background:#d32f2f}
+#die.roll{animation:shake .15s infinite}
+@keyframes shake{0%{transform:rotate(-8deg)}50%{transform:rotate(8deg) scale(1.05)}100%{transform:rotate(-8deg)}}
+#rollbtn{font-size:calc(var(--c)*.28);font-weight:800;padding:calc(var(--c)*.12) calc(var(--c)*.4);border:none;border-radius:999px;background:#ff3b6b;color:#fff;box-shadow:0 5px 0 #b3254a}
+#rollbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #b3254a}
+#rollbtn[disabled]{background:#667;box-shadow:0 5px 0 #445;cursor:default}
+#side{width:290px;height:var(--b);display:flex;flex-direction:column;gap:8px;flex:none}
+@media (max-aspect-ratio:9/10){#side{width:var(--b);height:auto}}
+#score{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.pl{background:#fff;border-radius:12px;padding:6px 10px;display:flex;align-items:center;gap:8px;border:3px solid transparent}
+.pl.cur{border-color:#ff3b6b;background:#fff3f6}
+.pl .em{font-size:28px}
+.pl .nm{flex:1;font-weight:700;font-size:17px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pl .nm small{display:block;font-weight:400;font-size:12px;color:#777}
+.pl .gd{font-weight:800;font-size:22px;color:#b7791f}
+.pl.pop{animation:pop .5s}
+@keyframes pop{50%{transform:scale(1.07);background:#fff3b0}}
+.tools{display:flex;gap:6px}
+.tools button{flex:1;padding:8px;border:none;border-radius:10px;background:#3a5a9a;color:#fff;font-size:14px}
+.ov{position:fixed;inset:0;background:rgba(10,18,40,.6);display:none;align-items:center;justify-content:center;z-index:10;padding:10px}
+.ov.show{display:flex}
+.box{background:#fff;border-radius:20px;padding:22px 26px;max-width:min(760px,96vw);width:100%;box-shadow:0 10px 40px rgba(0,0,0,.5);max-height:96vh;overflow:auto}
+.qhead{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:clamp(15px,2.4vmin,24px);margin-bottom:10px}
+.qhead .badge{background:#ffd54f;border-radius:999px;padding:4px 14px}
+.qbar{height:10px;background:#e5e5e5;border-radius:6px;overflow:hidden;margin-bottom:14px}
+.qbar i{display:block;height:100%;width:100%;background:#4caf50}
+.qtext{font-size:clamp(20px,4vmin,38px);font-weight:800;margin-bottom:16px;line-height:1.35}
+.ch{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-size:clamp(18px,3.3vmin,32px);padding:clamp(8px,1.6vmin,16px) 16px;margin-bottom:10px;border:3px solid #cfd8ea;border-radius:14px;background:#f5f8ff}
+.ch b{background:#3a5a9a;color:#fff;border-radius:50%;min-width:1.7em;height:1.7em;display:flex;align-items:center;justify-content:center}
+.ch:hover{background:#e3edff}
+.ch.right{background:#c8f5cf;border-color:#2e9e45}
+.ch.wrong{background:#ffd0d0;border-color:#d33}
+.res{font-size:clamp(20px,3.6vmin,34px);font-weight:800;text-align:center;min-height:1.4em}
+.card{text-align:center;max-width:520px}
+.card .ci{font-size:90px;line-height:1.1}
+.card h2{font-size:34px;margin:6px 0}
+.card p{font-size:22px;color:#444}
+.setup label{display:block;font-weight:700;margin:12px 0 4px}
+.prow{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.prow span{font-size:26px}
+.prow input{flex:1;padding:8px;font-size:18px;border:2px solid #ccd;border-radius:8px;font-family:inherit}
+.prow button{padding:6px 10px;border:none;border-radius:8px;background:#eee;font-size:16px}
+select,textarea{font-family:inherit;font-size:16px;padding:6px;border-radius:8px;border:2px solid #ccd}
+textarea{width:100%;height:46vh;font-size:14px}
+.big{display:block;width:100%;margin-top:16px;padding:14px;font-size:22px;font-weight:800;border:none;border-radius:14px;background:#ff3b6b;color:#fff}
+.sm{padding:8px 14px;border:none;border-radius:10px;background:#3a5a9a;color:#fff;font-size:15px;margin-right:6px}
+.rank{display:flex;align-items:center;gap:12px;font-size:28px;font-weight:800;padding:8px 12px;border-radius:12px;margin-bottom:6px;background:#f2f4fa}
+.rank:first-child{background:#fff3b0;font-size:36px}
+.rank span:nth-child(3){flex:1}
+.hint{font-size:13px;color:#666;margin-top:6px;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="board"></div>
+  <aside id="side">
+    <div id="score"></div>
+    <div class="tools">
+      <button id="bMute">🔊 소리</button>
+      <button id="bQ">✏️ 문제</button>
+      <button id="bNew">🔁 새 게임</button>
+    </div>
+  </aside>
+</div>
+
+<!-- 설정 -->
+<div class="ov show" id="ovSetup"><div class="box setup">
+  <h1 style="font-size:32px">🪙 금화 대탐험 보드게임</h1>
+  <p class="hint">주사위를 굴려 한 칸씩 전진! 문제 칸에서 <b>번호 키(1~4)</b>로 정답을 맞히면 금화를 얻어요. 찬스·무인도·세계여행도 있어요.</p>
+  <label>참가자 (2~8명)</label>
+  <div id="plist"></div>
+  <button class="sm" id="addP">+ 참가자 추가</button>
+  <label>게임 라운드 수</label>
+  <select id="selRounds"><option>5</option><option>8</option><option selected>10</option><option>12</option><option>15</option></select> 바퀴(라운드) 후 금화 가장 많은 사람이 우승
+  <label>문제 제한 시간</label>
+  <select id="selTimer"><option value="0">없음</option><option value="15">15초</option><option value="20" selected>20초</option><option value="30">30초</option><option value="45">45초</option></select>
+  <button class="big" id="bStart">게임 시작 ▶</button>
+</div></div>
+
+<!-- 문제 -->
+<div class="ov" id="ovQuiz"><div class="box" id="quizBox"></div></div>
+<!-- 카드 -->
+<div class="ov" id="ovCard"><div class="box card" id="cardBox"></div></div>
+<!-- 문제 편집 -->
+<div class="ov" id="ovEdit"><div class="box">
+  <h2>✏️ 문제 편집</h2>
+  <p class="hint">한 줄에 한 문제: <b>문제 | 보기1 | 보기2 | 보기3 | 보기4 | 정답번호 | 난이도(1~3)</b><br>보기는 2~5개까지 가능. 난이도 1=쉬움(금화1), 2=보통(금화2), 3=어려움(금화3). 저장하면 이 기기에 기억돼요.</p>
+  <textarea id="taQ"></textarea>
+  <div id="qInfo" class="hint"></div>
+  <div style="margin-top:10px"><button class="sm" id="qSave">저장</button><button class="sm" id="qReset" style="background:#999">기본 문제로 되돌리기</button><button class="sm" id="qClose" style="background:#999">닫기</button></div>
+</div></div>
+<!-- 끝 -->
+<div class="ov" id="ovEnd"><div class="box" id="endBox"></div></div>
+
+<script>
+/* ========== 유틸 ========== */
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+let AC=null,muted=false;
+function beep(f,d=.12,type='sine',v=.15,delay=0){
+  if(muted)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;
+    o.connect(g);g.connect(AC.destination);const t=AC.currentTime+delay;o.start(t);
+    g.gain.exponentialRampToValueAtTime(.001,t+d);o.stop(t+d+.02);}catch(e){}
+}
+const sfx={
+  ok:()=>[523,659,784,1047].forEach((f,i)=>beep(f,.18,'triangle',.2,i*.09)),
+  no:()=>[330,260,200].forEach((f,i)=>beep(f,.2,'sawtooth',.12,i*.12)),
+  step:()=>beep(620,.06,'square',.06),
+  coin:()=>{beep(988,.08,'square',.08);beep(1319,.2,'square',.08,.08)},
+  roll:()=>beep(200+rnd(0,300),.05,'square',.05),
+  card:()=>[440,554,659].forEach((f,i)=>beep(f,.15,'triangle',.15,i*.07))
+};
+
+/* ========== 기본 문제 ========== */
+const DEFAULT_Q=`'commonly'의 뜻은?|흔히, 일반적으로|드물게|갑자기|천천히|1|1
+'invent'의 뜻은?|발명하다|발견하다|관찰하다|실험하다|1|1
+'traditional'의 뜻은?|전통적인|현대적인|복잡한|위험한|1|1
+'exit'의 뜻은?|출구|입구|지붕|창문|1|1
+'behavior'의 뜻은?|행동|감정|기억|소리|1|1
+'experiment'의 뜻은?|실험|경험|전시|표현|1|1
+'praise'의 뜻은?|칭찬|비난|질문|숙제|1|1
+'environment'의 뜻은?|환경|건물|경제|역사|1|1
+'psychology'의 뜻은?|심리학|생물학|지리학|수학|1|1
+'statue'의 뜻은?|동상, 조각상|그림|음악|건물|1|1
+'reveal'의 뜻은?|드러내다|숨기다|떠나다|끝내다|1|1
+'atmosphere'의 뜻은?|분위기|규칙|시험|성적|1|1
+'insulation'의 뜻은?|단열(재)|환기|난방|조명|1|2
+'complex'의 뜻은?|복잡한|단순한|조용한|거대한|1|2
+'horizon'의 뜻은?|지평선, 수평선|그림자|광선|풍경|1|2
+'cast'(그림자를 ~)의 뜻은?|(그림자를) 드리우다|지우다|세우다|가르다|1|2
+'unsuitable'의 뜻은?|적합하지 않은|안전한|값싼|명백한|1|2
+'achieve'의 뜻은?|이루다, 달성하다|포기하다|숨기다|따르다|1|2
+'suffer'의 뜻은?|(고통을) 겪다|즐기다|돕다|계획하다|1|2
+'native'(native tree)의 뜻은?|토종의, 원산의|거대한|인공의|위험한|1|2
+'unpleasant'의 뜻은?|불쾌한|즐거운|조용한|안전한|1|2
+'influence'의 뜻은?|~에 영향을 미치다|~를 따라가다|~을 방해하다|~에 반대하다|1|2
+'consequence'의 뜻은?|결과|원인|기회|규칙|1|2
+'likelihood'의 뜻은?|가능성|책임|만족|실수|1|2
+'desirable'의 뜻은?|바람직한|위험한|흔한|불가능한|1|2
+'aversive'의 뜻은?|혐오스러운, 불쾌한|매력적인|효율적인|창의적인|1|2
+'fasten'(a seat belt)의 뜻은?|(벨트를) 매다|풀다|자르다|던지다|1|2
+'annoying'의 뜻은?|짜증스러운|흥미로운|편리한|안전한|1|2
+'productive'의 뜻은?|생산적인|파괴적인|우연한|소극적인|1|2
+'compliment'(동사)의 뜻은?|칭찬하다|비판하다|무시하다|요구하다|1|2
+'perception'의 뜻은?|인식, 지각|발명|실험|결정|1|2
+'witness'의 뜻은?|목격자|범인|판사|변호사|1|2
+'subconscious'의 뜻은?|잠재의식의|의식하는|비판적인|자연적인|1|2
+'dominate'의 뜻은?|지배하다|따르다|숨기다|회복하다|1|2
+'maggot'의 뜻은?|구더기|파리|개미|나비|1|2
+'seal'(동사)의 뜻은?|밀봉하다|열다|씻다|던지다|1|2
+'inherent'의 뜻은?|타고난, 내재된|일시적인|인위적인|외부의|1|3
+'eternally'의 뜻은?|영원히|일시적으로|가끔|최근에|1|3
+'marvelous'의 뜻은?|놀라운, 훌륭한|평범한|위험한|불쾌한|1|3
+'excess'의 뜻은?|초과, 과잉|부족|균형|규칙|1|3
+'carve away'의 뜻은?|깎아내다|그려 넣다|붙이다|칠하다|1|3
+'stand in the way of'의 뜻은?|~을 가로막다|~을 돕다|~에 앞서다|~을 따르다|1|3
+'mystical'의 뜻은?|신비로운|현실적인|논리적인|평범한|1|3
+'unfold'의 뜻은?|펼쳐지다, 전개되다|접히다|사라지다|막히다|1|3
+'scaffolding'의 뜻은?|(단계적) 발판, 비계|지붕|기초|벽돌|1|3
+'temporary'의 뜻은?|일시적인|영구적인|위험한|효율적인|1|3
+'drive A to distraction'의 뜻은?|A를 미치게 하다|A를 집중시키다|A를 졸리게 하다|A를 떠나게 하다|1|3
+'keen'의 뜻은?|예리한, 열렬한|둔한|느린|조용한|1|3
+'conclude'의 뜻은?|결론을 내리다|시작하다|의심하다|반복하다|1|3
+'rot'의 뜻은?|썩다|자라다|굳다|녹다|1|3
+'lack'(동사)의 뜻은?|~이 부족하다|~을 발견하다|~을 팔다|~을 던지다|1|3
+'stem from'의 뜻은?|~에서 비롯되다|~을 막다|~에 반대하다|~을 따르다|1|3
+The traditional way to cool a house was to plant ___ trees.|shade|noise|plastic|paper|1|1
+The researcher gave the mouse a small piece of ___.|cheese|bread|candy|meat|1|1
+Whenever the mouse reached the exit, the unpleasant ___ stopped.|sound|light|water|wind|1|1
+Michelangelo imagined the statue already inside the block of rough ___.|marble|wood|ice|clay|1|1
+Redi covered some jars with fine ___, which let air in but kept flies out.|cloth|glass|paper|plastic|1|1
+Maggots came from eggs laid by ___.|flies|bees|mice|ants|1|1
+Life comes only from ___.|life|meat|air|water|1|1
+Shading a house is a simple idea, but achieving it is a bit ___ because the sun never stands still.|complex|simple|clear|funny|1|2
+In ___ reinforcement, a desirable stimulus is added after a behavior.|positive|negative|passive|neutral|1|2
+In ___ reinforcement, an aversive stimulus is removed after a behavior.|negative|positive|creative|active|1|2
+A student who receives ___ for completing an assignment may complete similar ones later.|praise|a warning|a punishment|a delay|1|2
+A person may fasten a seat belt to stop an annoying warning ___.|sound|light|bag|rule|1|2
+Creative people are almost always doing something they ___.|love|hate|fear|avoid|1|2
+Creative people are strongly motivated ___ by an attachment to their work.|inside|outside|slowly|rarely|1|2
+Our perceptions are founded on our ___.|beliefs|clothes|meals|dreams|1|2
+Our ___ mind greatly dominates what we focus on.|subconscious|physical|noisy|lazy|1|2
+Charisma doesn't come from something difficult. It is simply ___.|expressiveness|mystical power|years of training|expensive coaching|1|2
+If you unlock your own ___ about the subject, you will be charismatic.|passion|nervousness|weakness|excess|1|2
+In ___ practice, each student does the task alone.|independent|guided|collaborative|careless|1|2
+In ___ practice, students work in small groups.|collaborative|independent|guided|silent|1|2
+If the teacher removes support too quickly, students may feel lost and give ___.|up|in|out|on|1|2
+Redi concluded that maggots came not from the meat but from ___ laid by flies.|eggs|jars|clothes|seeds|1|2
+Objects ___ shadows of different lengths in different directions.|cast|catch|carve|count|1|2
+Great people have simply removed things that ___.|stand in the way of their best selves|remind them of their weaknesses|decrease efficiency in their careers|keep them from conducting their roles|1|3
+A good teacher is a ___ of many abilities and personal characteristics.|combination|subtraction|decision|rotation|1|3
+This temporary help, such as hints or sentence starters, is called ___.|scaffolding|modeling|reinforcement|exposure|1|3
+Our conscious mind can collect only a very small ___ of what we are exposed to.|fraction|factor|feature|fashion|1|3
+Michelangelo는 조각상을 어떻게 만든다고 말했나요?|대리석 안의 상을 상상하고 군더더기를 깎아냈다|그림을 먼저 그렸다|점토를 붙여 만들었다|제자에게 맡겼다|1|2
+그늘 지문: 집에 그늘을 만들기가 복잡한 이유는?|태양의 위치와 방향이 계속 바뀌기 때문|나무가 비싸서|바람이 강해서|집이 작아서|1|2
+쥐 실험에서 두 번째 실험의 쥐가 출구에 도착하면 일어난 일은?|불쾌한 소리가 멈췄다|치즈가 나왔다|문이 닫혔다|불이 꺼졌다|1|2
+부정 강화(negative reinforcement)의 예는?|경고음을 멈추려고 안전벨트를 맨다|칭찬받으려고 숙제를 한다|벌이 무서워 공부를 안 한다|상으로 선물을 받는다|1|3
+Redi의 실험에서 고운 천으로 덮은 병에서 일어난 일은?|파리가 천에 알을 낳았지만 구더기는 자라지 않았다|구더기가 많이 자랐다|고기가 썩지 않았다|파리가 안으로 들어갔다|1|3
+창의적인 사람들에 대한 글과 일치하는 것은?|스스로 정한 목표를 이루려는 동기가 강하다|칭찬을 받아야만 일한다|보통 사람보다 덜 생산적이다|목표가 항상 분명하다|1|2
+'좋은 교사'에 대한 글의 요지는?|좋은 교사는 여러 능력의 조합이며 나에게 맞는 교사는 사람마다 다르다|모든 교사는 똑같다|경쟁적인 수업이 최고다|학생 수준은 상관없다|1|3
+'점진적 책임 이양' 4단계의 순서는?|modeling → guided → collaborative → independent|independent → guided → modeling → collaborative|guided → modeling → independent → collaborative|collaborative → modeling → guided → independent|1|3
+카리스마 글의 순서로 가장 알맞은 것은? (주어진 글: 카리스마는 모두가 원하는 마법 같은 자질)|(B) - (A) - (C)|(A) - (C) - (B)|(C) - (A) - (B)|(C) - (B) - (A)|1|3
+우리 현실의 90%는 무엇에 기반한다고 했나요?|우리의 인식|우리의 행운|우리의 나이|우리의 환경 오염|1|2
+Francesco Redi가 증명하려 한 것은?|구더기는 파리의 알에서 생긴다|고기가 구더기로 변한다|공기가 생명을 만든다|파리는 고기를 먹지 않는다|1|2
+Shading a house from the sun's heat ___ a simple idea.|is|are|be|were|1|2
+Whenever it reached the end of the maze, the researcher ___ it a piece of cheese.|gave|give|gives|giving|1|1
+Receiving cheese ___ followed by an increase in maze completion.|was|were|have|being|1|2
+A student who receives praise may be more willing ___ similar assignments.|to complete|complete|completing|completed|1|3
+Our beliefs stem ___ our subconscious programming.|from|to|at|into|1|2
+The marvelous statue, already ___, was waiting to be revealed.|created|creating|create|creates|1|3
+The roles can become "rocks" ___ our true selves.|burying|buried|bury|to burying|1|3
+It ___ been said that at least 90% of our reality is based on our perceptions.|has|have|is|was|1|3
+He ___ some jars open and sealed others tightly.|left|leave|leaving|leaves|1|2
+Redi set up another group of jars ___ with fine cloth.|covered|covering|cover|covers|1|3
+Maggots appeared in the open jars, ___ flies had landed.|where|when|what|who|1|3
+Creative people are ___ more productive than ordinary people.|far|very|so|too|1|3
+Instead of ___ students to master a new skill all at once, many teachers use scaffolding.|expecting|expect|expected|to expect|1|3
+Just ___ makes a great teacher is not easy to explain.|what|that|which|who|1|3
+The teacher removes help little by little as students become able ___ without it.|to work|work|working|worked|1|3
+The sun ___ stands still.|never|ever|not|no|1|2
+바나나가 웃으면?|바나나킥|바나나우유|하하 바나나|바나나칩|1|1
+오리를 생으로 먹으면?|회오리|오리지널|오리고기|오리털|1|1
+세상에서 가장 뜨거운 바다는?|열바다(열받아)|홍해|사해|동해|1|1
+자동차를 발로 차면?|카놀라(car knock)|카레|카푸치노|카스텔라|1|1
+왕이 넘어지면?|킹콩|왕자|왕관|킹왕짱|1|1
+세상에서 가장 억울한 도형은?|원통(원통해!)|삼각형|사각형|마름모|1|1
+개가 사람을 가르칠 때 쓰는 말은?|개인지도|개똥철학|개구쟁이|개나리|1|1
+세상에서 가장 빠른 닭은?|후다닭|꼬꼬닭|치킨|병아리|1|1
+What has keys but can't open locks?|a piano|a door|a bag|a box|1|2
+What gets wetter the more it dries?|a towel|a sponge|a cloud|a lake|1|2
+What has to be broken before you can use it?|an egg|a plate|a window|a rule|1|2
+What can you catch but not throw?|a cold|a ball|a fish|a bus|1|2
+Which word becomes shorter when you add two letters?|short|long|brief|small|1|3
+What month has 28 days?|all of them|February only|January|none|1|3
+세계에서 가장 큰 대양은?|태평양|대서양|인도양|북극해|1|1
+한글을 만든 왕은?|세종대왕|태조|광개토대왕|정조|1|1
+지구에서 가장 가까운 별은?|태양|달|북극성|시리우스|1|1
+물의 화학식은?|H2O|CO2|O2|NaCl|1|1
+세계에서 가장 높은 산은?|에베레스트|킬리만자로|한라산|몽블랑|1|1
+광복절은 언제일까요?|8월 15일|3월 1일|10월 3일|6월 25일|1|1
+올림픽은 몇 년마다 열릴까요?|4년|2년|3년|5년|1|1
+사람(성인)의 뼈는 모두 몇 개일까요?|206개|106개|306개|406개|1|2
+태극기에서 '건'은 무엇을 상징할까요?|하늘|땅|물|불|1|2
+조선을 세운 사람은?|이성계|왕건|궁예|이순신|1|2
+셰익스피어의 작품은?|햄릿|돈키호테|레미제라블|오디세이|1|2
+유일한 짝수 소수는?|2|1|4|0|1|2
+직각삼각형에서 성립하는 정리는?|피타고라스 정리|뉴턴의 법칙|옴의 법칙|파스칼의 정리|1|2
+빛의 삼원색에 포함되지 않는 것은?|노랑|빨강|초록|파랑|1|3
+달이 지구를 한 바퀴 도는 데 걸리는 시간은 약?|27일|7일|90일|365일|1|3`;
+
+const LS='goldboard_q_v2';
+function parseBank(text){
+  const bank={1:[],2:[],3:[]};const err=[];
+  text.split(/\r?\n/).forEach((ln,i)=>{
+    ln=ln.trim();if(!ln)return;
+    const p=ln.split('|').map(s=>s.trim());
+    if(p.length<5){err.push(`${i+1}번째 줄: 항목이 부족해요`);return}
+    const lv=+p[p.length-1],a=+p[p.length-2],c=p.slice(1,p.length-2);
+    if(![1,2,3].includes(lv)){err.push(`${i+1}번째 줄: 난이도는 1~3`);return}
+    if(c.length<2||c.length>5){err.push(`${i+1}번째 줄: 보기는 2~5개`);return}
+    if(!(a>=1&&a<=c.length)){err.push(`${i+1}번째 줄: 정답번호 확인`);return}
+    bank[lv].push({q:p[0],c,a:a-1});
+  });
+  return {bank,err};
+}
+let bankText=DEFAULT_Q;try{bankText=localStorage.getItem(LS)||DEFAULT_Q}catch(e){}
+let bank=parseBank(bankText).bank;
+const used={1:new Set(),2:new Set(),3:new Set()};
+function pickQ(lv){
+  if(!bank[lv].length){const ok=[1,2,3].filter(l=>bank[l].length);lv=ok[rnd(0,ok.length-1)]}
+  const arr=bank[lv];
+  let av=arr.map((_,i)=>i).filter(i=>!used[lv].has(i));
+  if(!av.length){used[lv].clear();av=arr.map((_,i)=>i)}
+  const i=av[rnd(0,av.length-1)];used[lv].add(i);return arr[i];
+}
+
+/* ========== 보드 ========== */
+const N=36;
+const TILES=['S','1','2','C','1','R','2','3','W','1','I','2','R','C','3','1','$','2','W','1','R','C','2','X','3','1','W','R','I','C','2','$','3','1','W','2'];
+const CITY={8:['🗼','파리'],18:['🗽','뉴욕'],26:['🔺','카이로'],34:['🦘','시드니']};
+function coord(i){
+  if(i<=9)return[9-i,9];
+  if(i<=18)return[0,9-(i-9)];
+  if(i<=27)return[i-18,0];
+  return[9,i-27];
+}
+function tileInfo(i){
+  const t=TILES[i];
+  switch(t){
+    case'S':return['🏁','출발'];
+    case'1':case'2':case'3':return['❓','⭐'.repeat(+t)];
+    case'R':return['🎲','랜덤'];
+    case'C':return['🃏','찬스'];
+    case'W':return[CITY[i][0],CITY[i][1]];
+    case'I':return['🏝️','무인도'];
+    case'$':return['💰','보너스'];
+    case'X':return['🧾','세금'];
+  }
+}
+function fit(){
+  const w=innerWidth,h=innerHeight;
+  const portrait=w<h*0.9;
+  let b=portrait?Math.min(w-12,h-250):Math.min(h-14,w-320);
+  b=Math.max(300,Math.floor(b/10)*10);
+  document.documentElement.style.setProperty('--b',b+'px');
+}
+addEventListener('resize',fit);fit();
+
+const boardEl=$('#board');
+function buildBoard(){
+  boardEl.innerHTML='';
+  for(let i=0;i<N;i++){
+    const [c,r]=coord(i);const [ic,lb]=tileInfo(i);
+    const d=document.createElement('div');
+    d.className='t ty-'+TILES[i];d.id='t'+i;
+    d.style.gridColumn=c+1;d.style.gridRow=r+1;
+    d.innerHTML=`<span class="no">${i}</span><div class="ic">${ic}</div><div class="lb">${lb}</div><div class="tk"></div>`;
+    boardEl.appendChild(d);
+  }
+  const ce=document.createElement('div');ce.id='center';
+  ce.innerHTML=`<div class="ttl">🪙 금화 대탐험</div><div class="rd" id="rd"></div><div id="who"></div>
+  <div id="die"></div><div id="msg"></div><button id="rollbtn" disabled>🎲 주사위 굴리기 (Space)</button>`;
+  boardEl.appendChild(ce);
+  setDie(1);
+  $('#rollbtn').onclick=()=>press(' ');
+}
+function setDie(n){
+  const P={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n];
+  $('#die').innerHTML=Array.from({length:9},(_,i)=>`<i class="${P.includes(i)?'on':''}"></i>`).join('');
+}
+function renderTokens(){
+  document.querySelectorAll('.t').forEach(t=>{t.querySelector('.tk').innerHTML='';t.classList.remove('here')});
+  G.players.forEach(p=>{
+    const t=$('#t'+p.pos);t.querySelector('.tk').insertAdjacentHTML('beforeend',`<span>${p.em}</span>`);
+  });
+  const cur=G.players[G.cur];if(cur)$('#t'+cur.pos).classList.add('here');
+}
+function renderScore(popId){
+  $('#score').innerHTML=G.players.map((p,i)=>{
+    const top=Math.max(...G.players.map(x=>x.gold));
+    return `<div class="pl ${i===G.cur?'cur':''}" id="pl${i}"><span class="em">${p.em}</span>
+    <div class="nm">${p.name}${top>0&&p.gold===top?' 👑':''}<small>${p.island?'🏝️ 무인도에 갇힘':'📍 '+p.pos+'번 칸 · '+p.laps+'바퀴'}</small></div>
+    <div class="gd">🪙${p.gold}</div></div>`}).join('');
+  if(popId!=null){const e=$('#pl'+popId);if(e)e.classList.add('pop')}
+}
+const msg=t=>{$('#msg').innerHTML=t};
+
+/* ========== 입력 대기 ========== */
+let pending=null;
+function press(k){if(pending&&pending.keys.includes(k)){const r=pending.res;pending=null;r(k)}}
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;
+  let k=e.key;if(k==='Enter')k=' ';
+  if(k===' ')e.preventDefault();
+  press(k);
+});
+
+/* ========== 게임 상태 ========== */
+const EMS=['🦊','🐯','🐼','🐸','🐵','🐰','🦁','🐧'];
+let G={players:[],round:1,rounds:10,timer:20,cur:0};
+
+async function addGold(p,n,why){
+  const before=p.gold;p.gold=Math.max(0,p.gold+n);const real=p.gold-before;
+  if(n>0){sfx.coin();msg(`<b>${p.em} ${p.name}</b> &nbsp;+${n} 🪙 ${why||''}`)}
+  else if(n<0){sfx.no();msg(`<b>${p.em} ${p.name}</b> &nbsp;${real} 🪙 ${why||''}`)}
+  renderScore(G.players.indexOf(p));await sleep(900);
+}
+async function card(icon,title,text,ms=2300){
+  sfx.card();
+  $('#cardBox').innerHTML=`<div class="ci">${icon}</div><h2>${title}</h2><p>${text}</p>`;
+  $('#ovCard').classList.add('show');await sleep(ms);$('#ovCard').classList.remove('show');
+}
+
+async function askQuiz(p,lv,opt={}){
+  const q=pickQ(lv);
+  const order=shuffle(q.c.map((_,i)=>i));
+  const keys=order.map((_,i)=>String(i+1));
+  const stars='⭐'.repeat(lv);
+  const rw=opt.random?'🎲 랜덤 금화!':opt.reward?`🪙 +${opt.reward}`:`🪙 +${lv}`;
+  $('#quizBox').innerHTML=`<div class="qhead"><span>${p.em} ${p.name} ${opt.title||''}</span><span class="badge">${stars} ${rw}</span></div>
+  <div class="qbar"><i id="qb"></i></div><div class="qtext">${q.q}</div>
+  ${order.map((oi,i)=>`<button class="ch" data-i="${i}"><b>${i+1}</b><span>${q.c[oi]}</span></button>`).join('')}
+  <div class="res" id="qres"></div>`;
+  $('#ovQuiz').classList.add('show');
+  document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>press(String(+b.dataset.i+1)));
+  const bar=$('#qb');
+  if(G.timer){bar.style.transition=`width ${G.timer}s linear, background ${G.timer}s linear`;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.width='0%';bar.style.background='#e53935'}))}
+  let tmo;
+  const k=await new Promise(res=>{
+    pending={keys,res};
+    if(G.timer)tmo=setTimeout(()=>{if(pending){pending=null;res('timeout')}},G.timer*1000);
+  });
+  clearTimeout(tmo);
+  const bs=[...document.querySelectorAll('.ch')];
+  const right=order.indexOf(q.a);
+  const picked=k==='timeout'?-1:+k-1;
+  bs[right].classList.add('right');
+  const ok=picked===right;
+  if(!ok&&picked>=0)bs[picked].classList.add('wrong');
+  $('#qres').innerHTML=ok?'⭕ 정답!':(k==='timeout'?`⏰ 시간 초과! 정답은 ${right+1}번`:`❌ 아쉬워요! 정답은 ${right+1}번`);
+  ok?sfx.ok():sfx.no();
+  await sleep(2000);
+  $('#ovQuiz').classList.remove('show');
+  return ok;
+}
+
+async function rollDice(){
+  const btn=$('#rollbtn');btn.disabled=false;
+  await new Promise(res=>{pending={keys:[' '],res}});
+  btn.disabled=true;
+  $('#die').classList.add('roll');
+  for(let i=0;i<10;i++){setDie(rnd(1,6));sfx.roll();await sleep(75)}
+  const n=rnd(1,6);setDie(n);$('#die').classList.remove('roll');
+  sfx.coin();await sleep(500);return n;
+}
+async function passStart(p){p.laps++;await addGold(p,2,'출발점 통과 월급!')}
+async function moveSteps(p,n){
+  const dir=n>0?1:-1;
+  for(let i=0;i<Math.abs(n);i++){
+    p.pos=(p.pos+dir+N)%N;
+    renderTokens();sfx.step();await sleep(230);
+    if(dir>0&&p.pos===0)await passStart(p);
+  }
+  renderScore();
+}
+
+const CHANCE=[
+  {i:'🎁',t:'행운의 선물!',d:'금화 3개를 받아요',f:async p=>{await addGold(p,3,'선물')}},
+  {i:'🎰',t:'금화 룰렛!',d:'0~5개가 랜덤으로 쏟아져요',f:async p=>{
+    for(let k=0;k<10;k++){msg('🎰 '+rnd(0,5));sfx.roll();await sleep(90)}
+    const r=rnd(0,5);await addGold(p,r,'룰렛')}},
+  {i:'💸',t:'지갑을 잃어버렸어요',d:'금화 2개를 잃어요',f:async p=>{await addGold(p,-2,'분실')}},
+  {i:'🚀',t:'로켓 부스터!',d:'앞으로 3칸 이동!',f:async p=>{await moveSteps(p,3);return await land(p)}},
+  {i:'🐢',t:'거북이 등장…',d:'뒤로 2칸 이동',f:async p=>{await moveSteps(p,-2);return await land(p)}},
+  {i:'🏝️',t:'배가 길을 잃었어요!',d:'가장 가까운 무인도로 이동',f:async p=>{
+    let i=(p.pos+1)%N;while(TILES[i]!=='I')i=(i+1)%N;
+    p.pos=i;renderTokens();await sleep(500);p.island=true;renderScore()}},
+  {i:'✈️',t:'세계여행 티켓!',d:'다음 세계여행 칸으로 날아가요',f:async p=>{
+    let i=(p.pos+1)%N;while(TILES[i]!=='W')i=(i+1)%N;await fly(p,i)}},
+  {i:'🤝',t:'생일 파티!',d:'모두에게서 금화 1개씩 받아요',f:async p=>{
+    let g=0;G.players.forEach(o=>{if(o!==p&&o.gold>0){o.gold--;g++}});
+    await addGold(p,g,'(친구들이 줬어요)')}},
+  {i:'🦹',t:'금화 도둑!',d:'1등에게서 금화 2개 훔치기 (내가 1등이면 꼴등에게 1개 나눠줘요)',f:async p=>{
+    const others=G.players.filter(o=>o!==p);
+    const rich=others.reduce((a,b)=>b.gold>a.gold?b:a);
+    if(rich.gold>p.gold){const s=Math.min(2,rich.gold);rich.gold-=s;await addGold(p,s,`(${rich.name}에게서)`)}
+    else{const poor=others.reduce((a,b)=>b.gold<a.gold?b:a);
+      if(p.gold>0){p.gold--;poor.gold++;msg(`${p.name} → ${poor.name} 에게 1🪙 나눔`);renderScore(G.players.indexOf(poor));await sleep(1200)}}}},
+  {i:'🎲',t:'한 번 더!',d:'주사위를 다시 굴려요',f:async p=>true},
+  {i:'📚',t:'보너스 문제!',d:'어려운 문제를 맞히면 금화 4개!',f:async p=>{
+    if(await askQuiz(p,3,{reward:4,title:'보너스'}))await addGold(p,4,'보너스 문제')}},
+  {i:'🏠',t:'출발점으로 순간이동!',d:'월급 2개를 받아요',f:async p=>{
+    p.pos=0;p.laps++;renderTokens();await sleep(500);await addGold(p,2,'월급')}}
+];
+async function fly(p,dest){
+  const old=p.pos;
+  $('#t'+old).querySelector('.tk').innerHTML='';
+  msg('✈️ 슝~');sfx.card();await sleep(700);
+  p.pos=dest;renderTokens();
+  if(dest<old)await passStart(p);
+  await addGold(p,2,`${CITY[dest][1]} 여행 기념품`);
+}
+
+async function land(p){
+  const t=TILES[p.pos];
+  renderScore();
+  if(t==='1'||t==='2'||t==='3'){
+    const lv=+t;if(await askQuiz(p,lv))await addGold(p,lv,'정답 보상')}
+  else if(t==='R'){
+    const lv=rnd(1,3);
+    if(await askQuiz(p,lv,{random:true})){
+      for(let k=0;k<12;k++){msg(`🎲 ${rnd(1,6)} 🪙`);sfx.roll();await sleep(90)}
+      await addGold(p,rnd(1,6),'랜덤 보상!')}}
+  else if(t==='C'){
+    const c=CHANCE[rnd(0,CHANCE.length-1)];
+    await card(c.i,'🃏 찬스! '+c.t,c.d);
+    return !!(await c.f(p));}
+  else if(t==='W'){
+    const ds=[8,18,26,34].filter(d=>d!==p.pos);const d=ds[rnd(0,ds.length-1)];
+    await card('✈️','세계여행!',`${CITY[p.pos][1]} → ${CITY[d][0]} ${CITY[d][1]} 으로 출발~`);
+    await fly(p,d)}
+  else if(t==='I'){
+    p.island=true;renderScore();
+    await card('🏝️','무인도 표류!','다음 차례에 <b>탈출 문제</b>를 맞혀야 출발할 수 있어요.<br>틀리면 한 턴 쉬어요.')}
+  else if(t==='$'){
+    const r=rnd(1,3);await card('💰','보너스 칸!',`금화 ${r}개를 주워요`,1500);await addGold(p,r,'보너스')}
+  else if(t==='X'){
+    await card('🧾','세금 내는 날…','금화 2개를 내요 😢',1800);await addGold(p,-2,'세금')}
+  else if(t==='S'){
+    msg('🏁 출발점 도착!');await sleep(700)}
+  return false;
+}
+
+async function playTurn(p){
+  renderScore();renderTokens();
+  $('#rd').textContent=`${G.round} / ${G.rounds} 라운드`;
+  $('#who').textContent=`${p.em} ${p.name}`;
+  if(p.island){
+    msg('🏝️ 무인도 탈출 문제!');await sleep(900);
+    const ok=await askQuiz(p,3,{title:'🏝️ 탈출',reward:0});
+    if(ok){p.island=false;await card('⛵','탈출 성공!','이제 주사위를 굴려요',1400)}
+    else{await card('😢','탈출 실패…','이번 턴은 쉬어요',1500);return}
+  }
+  let again=true;
+  while(again){
+    renderScore();renderTokens();
+    msg('Space(또는 Enter)를 눌러 주사위를 굴려요!');
+    const n=await rollDice();
+    msg(`<b>${n}</b>칸 전진!`);
+    await moveSteps(p,n);
+    again=await land(p);
+    if(again){msg('🎲 한 번 더!');await sleep(800)}
+  }
+}
+
+async function runGame(){
+  buildBoard();
+  for(G.round=1;G.round<=G.rounds;G.round++){
+    for(G.cur=0;G.cur<G.players.length;G.cur++)await playTurn(G.players[G.cur]);
+  }
+  G.cur=-1;renderScore();renderTokens();showEnd();
+}
+function showEnd(){
+  const s=[...G.players].sort((a,b)=>b.gold-a.gold);
+  let rk=0,last=null,medal=['🥇','🥈','🥉'];
+  const rows=s.map((p,i)=>{if(p.gold!==last){rk=i;last=p.gold}
+    return `<div class="rank"><span>${medal[rk]||(rk+1)+'위'}</span><span>${p.em}</span><span>${p.name}</span><span>🪙 ${p.gold}</span></div>`}).join('');
+  $('#endBox').innerHTML=`<h1 style="text-align:center;font-size:40px;margin-bottom:12px">🎉 게임 끝! 🎉</h1>${rows}
+  <button class="big" onclick="location.reload()">다시 하기 🔁</button>`;
+  $('#ovEnd').classList.add('show');
+  [523,659,784,1047,784,1047,1319].forEach((f,i)=>beep(f,.25,'triangle',.2,i*.15));
+}
+
+/* ========== 설정 화면 ========== */
+let names=['1모둠','2모둠','3모둠','4모둠'];
+function renderPList(){
+  $('#plist').innerHTML=names.map((n,i)=>`<div class="prow"><span>${EMS[i]}</span><input value="${n}" data-i="${i}" maxlength="10">${names.length>2?`<button data-d="${i}">✕</button>`:''}</div>`).join('');
+  $('#plist').querySelectorAll('input').forEach(e=>e.oninput=()=>names[+e.dataset.i]=e.value);
+  $('#plist').querySelectorAll('button').forEach(b=>b.onclick=()=>{names.splice(+b.dataset.d,1);renderPList()});
+  $('#addP').style.display=names.length>=8?'none':'';
+}
+$('#addP').onclick=()=>{if(names.length<8){names.push(`${names.length+1}모둠`);renderPList()}};
+$('#bStart').onclick=()=>{
+  AC=AC||new(window.AudioContext||window.webkitAudioContext)();
+  G={players:names.map((n,i)=>({name:n.trim()||`${i+1}번`,em:EMS[i],pos:0,gold:0,laps:0,island:false})),
+     round:1,rounds:+$('#selRounds').value,timer:+$('#selTimer').value,cur:0};
+  $('#ovSetup').classList.remove('show');runGame();
+};
+renderPList();buildBoard();
+
+/* ========== 도구 ========== */
+$('#bMute').onclick=()=>{muted=!muted;$('#bMute').textContent=muted?'🔇 꺼짐':'🔊 소리'};
+$('#bNew').onclick=()=>{if(confirm('새 게임을 시작할까요? (진행 중인 게임은 사라져요)'))location.reload()};
+function qInfo(){
+  const {bank:b,err}=parseBank($('#taQ').value);
+  $('#qInfo').innerHTML=`쉬움 ${b[1].length}개 · 보통 ${b[2].length}개 · 어려움 ${b[3].length}개`+(err.length?`<br><span style="color:#d33">${err.slice(0,5).join('<br>')}</span>`:'');
+  return {b,err};
+}
+$('#bQ').onclick=()=>{$('#taQ').value=bankText;qInfo();$('#ovEdit').classList.add('show')};
+$('#taQ').oninput=qInfo;
+$('#qSave').onclick=()=>{
+  const {b,err}=qInfo();
+  if(!b[1].length&&!b[2].length&&!b[3].length){alert('유효한 문제가 없어요');return}
+  bankText=$('#taQ').value;try{localStorage.setItem(LS,bankText)}catch(e){}bank=b;
+  [1,2,3].forEach(l=>used[l].clear());
+  $('#ovEdit').classList.remove('show');
+  if(err.length)alert('일부 줄은 형식 오류로 제외됐어요.');
+};
+$('#qReset').onclick=()=>{if(confirm('기본 문제로 되돌릴까요?')){$('#taQ').value=DEFAULT_Q;qInfo()}};
+$('#qClose').onclick=()=>$('#ovEdit').classList.remove('show');
+</script>
+</body>
+</html>
